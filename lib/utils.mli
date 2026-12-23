@@ -83,6 +83,9 @@ val tool_supports_flag : string -> string -> bool
 val nbdcopy_supports_blkhash : unit -> bool
 (** Return true if [nbdcopy] supports the [--blkhash] flag. *)
 
+val nbdcopy_supports_progress_simple : unit -> bool
+(** Return true if [nbdcopy] supports [--progress=simple]. *)
+
 val create_v2v_directory : unit -> string
 (** Create the directory containing inX and outX sockets. *)
 

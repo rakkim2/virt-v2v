@@ -209,6 +209,10 @@ let tool_supports_flag =
 let nbdcopy_supports_blkhash () =
   tool_supports_flag Config.nbdcopy "--blkhash"
 
+(* nbdcopy added both --name and --progress=simple at the same time. *)
+let nbdcopy_supports_progress_simple () =
+  tool_supports_flag Config.nbdcopy "--name"
+
 (* Create the directory containing inX and outX sockets. *)
 let create_v2v_directory () =
   let d = Mkdtemp.temp_dir "v2v." in

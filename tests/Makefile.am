@@ -121,6 +121,7 @@ TESTS = \
 	test-open.sh \
 	test-open-encrypted.sh \
 	test-print-source.sh \
+	test-progress-simple.sh \
 	test-reject-blank-disk.sh \
 	test-rhbz1232192.sh \
 	test-selinux-relabel-fhs.sh \
@@ -337,6 +338,7 @@ EXTRA_DIST += \
 	test-open-encrypted.sh \
 	test-print-source.expected \
 	test-print-source.sh \
+	test-progress-simple.sh \
 	test-phony-win10-ls.txt \
 	test-phony-win11-ls.txt \
 	test-phony-win2k22-ls.txt \

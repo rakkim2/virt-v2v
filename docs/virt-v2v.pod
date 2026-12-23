@@ -849,6 +849,25 @@ Print information about the source guest and stop.  This option is
 useful when you are setting up network and bridge maps.
 See L</Networks and bridges>.
 
+=item B<--progress=bar>
+
+=item B<--progress=simple>
+
+Set the format of the progress messages printed while copying disks.
+
+The default is I<--progress=bar> which displays a progress bar.
+
+I<--progress=simple> prints one line per update, which is easier for
+other programs to parse, especially with I<--parallel>:
+
+ disk1of3 0/100
+ disk2of3 10/100
+ disk1of3 10/100
+
+This requires S<nbdcopy E<ge> 1.25.10>.  If this option is available
+then C<progress-option> will appear in the I<--machine-readable>
+output.
+
 =item B<-q>
 
 =item B<--quiet>

@@ -82,6 +82,12 @@ let rec main () =
   let memsize = ref None in
   let set_memsize arg = memsize := Some arg in
   let parallel = ref 1 in
+  let progress = ref `Bar in
+  let set_progress = function
+    | "bar" -> progress := `Bar
+    | "simple" -> progress := `Simple
+    | _ -> assert false (* Getopt.Symbol checks the value *)
+  in
   let smp = ref None in
   let set_smp arg = smp := Some arg in
 
@@ -257,6 +263,8 @@ let rec main () =
       s_"Run up to N instances of nbdcopy in parallel";
     [ L"print-source" ], Getopt.Set print_source,
       s_"Print source and stop";
+    [ L"progress" ], Getopt.Symbol ("bar|simple", ["bar"; "simple"], set_progress),
+      s_"Set format of progress messages (default: bar)";
     [ L"root" ],     Getopt.String ("ask|... ", set_root_choice),
       s_"How to choose root filesystem";
     [ L"smp" ],      Getopt.Int ("vcpus", set_smp),
@@ -348,6 +356,7 @@ read the man page virt-v2v(1).
   if parallel < 1 then
     error (f_"--parallel parameter must be >= 1");
   let print_source = !print_source in
+  let progress = !progress in
   let root_choice = !root_choice in
   let smp = !smp in
   let static_ips = !static_ips in
@@ -371,6 +380,8 @@ read the man page virt-v2v(1).
       pr "mac-option\n";
       pr "mac-ip-option\n";
       pr "parallel-option\n";
+      if nbdcopy_supports_progress_simple () then
+        pr "progress-option\n";
       pr "customize-ops\n";
       if Config.enable_block_driver then
         pr "block-driver-option\n";
@@ -387,6 +398,10 @@ read the man page virt-v2v(1).
       exit 0
    | _, _ -> ()
   );
+
+  (* Fail early, not after the conversion. *)
+  if progress = `Simple && not (nbdcopy_supports_progress_simple ()) then
+    error (f_"--progress=simple requires a newer version of nbdcopy");
 
   (* Select the input module. *)
   let (module Input_module) =
@@ -541,7 +556,8 @@ read the man page virt-v2v(1).
       );
 
       let pid =
-        nbdcopy ?request_size output_alloc i nr_disks input_uri output_uri in
+        nbdcopy ?request_size output_alloc progress
+          i nr_disks input_uri output_uri in
       List.push_front pid nbdcopy_pids;
 
       copy_loop ();
@@ -606,7 +622,7 @@ and check_host_free_space () =
       large_tmpdir (human_size free_space)
 
 (* Start nbdcopy as a background process, returning the PID. *)
-and nbdcopy ?request_size output_alloc
+and nbdcopy ?request_size output_alloc progress
     disk_index nr_disks input_uri output_uri =
   (* XXX It's possible that some output modes know whether
    * --target-is-zero which would be a useful optimization.
@@ -642,12 +658,11 @@ and nbdcopy ?request_size output_alloc
   List.push_back cmd "--flush";
   (*List.push_back cmd "--verbose";*)
 
-  if not (quiet ()) then (
-    (* nbdcopy added both --name and --progress=simple at the same time. *)
-    let use_simple_format = nbdcopy_supports_name && verbose () in
+  if not (quiet ()) then
     List.push_back cmd
-      (if use_simple_format then "--progress=simple" else "--progress")
-  );
+      (match progress with
+       | `Bar -> "--progress"
+       | `Simple -> "--progress=simple");
   if output_alloc = Types.Preallocated then List.push_back cmd "--allocated";
 
   let args = !cmd in
